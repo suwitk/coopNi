@@ -4253,7 +4253,7 @@ img.member-photo {
    Plays once the hero is on screen: the folded phone turns around a full spin,
    then the right half swings open on the hinge to show two app screens. */
 .fold-phone {
-  --pane-w: 150px;
+  --pane-w: 180px;
   position: absolute;
   left: -12px;
   bottom: -22px;
@@ -4380,13 +4380,13 @@ img.member-photo {
 
 @media (max-width: 1100px) {
   .fold-phone {
-    --pane-w: 120px;
+    --pane-w: 150px;
   }
 }
 
 @media (max-width: 820px) {
   .fold-phone {
-    --pane-w: 92px;
+    --pane-w: 120px;
   }
 }
 
@@ -7017,4 +7017,376 @@ img.member-photo {
   .std-pipe i {
     display: none;
   }
+}
+
+/* ===== Mobile pass (phones 360–430px) ===== */
+.nav-menu-cta {
+  display: none;
+}
+
+h2 {
+  text-wrap: balance;
+}
+
+@media (max-width: 820px) {
+  .nav-links.open .nav-menu-cta {
+    display: flex;
+    justify-content: center;
+    margin-top: 8px;
+    padding: 14px 20px;
+    border-radius: 12px;
+    background: #1f4fd1;
+    color: #fff;
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 640px) {
+  /* proof strip: compact 2 x 2 instead of four tall rows */
+  .proof-inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+
+  .proof-inner li,
+  .proof-inner li:first-child {
+    padding: 14px 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .proof-inner li:nth-child(-n + 2) {
+    border-top: 0;
+  }
+
+  .proof-inner b {
+    font-size: 19px;
+    text-wrap: balance;
+  }
+
+  .proof-inner span {
+    font-size: 14px;
+  }
+
+  /* hero: laptop on top, member app (foldable) and LINE phone side by side below it */
+  .hero-visual {
+    min-height: 0;
+    margin-top: 28px;
+    padding-bottom: 110px; /* phones overlap the laptop's lower half, like the desktop hero */
+  }
+
+  .hero-visual .laptop {
+    translate: none !important;
+  }
+
+  .fold-phone {
+    display: flex;
+    --pane-w: 108px;
+    left: -6px;
+    bottom: 0;
+    translate: none !important;
+  }
+
+  .hero-visual .phone.line-chat {
+    display: flex;
+    right: -4px;
+    bottom: 0;
+    width: 40%;
+    max-width: 170px;
+    min-height: 0;
+    translate: none !important;
+    transform: translateZ(60px) rotateY(-8deg);
+  }
+
+  /* team office: two desks per row, smaller furniture */
+  .office-desks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 12px 8px 0;
+  }
+
+  .office-desks li:last-child {
+    width: 50%;
+  }
+
+  .desk-btn {
+    height: 200px;
+    max-width: none;
+  }
+
+  .desk-person {
+    width: 52px;
+    height: 52px;
+    bottom: 70px;
+    right: 8%;
+  }
+
+  .desk-chair {
+    width: 46px;
+    height: 66px;
+    right: 9%;
+    bottom: 56px;
+  }
+
+  .desk-monitor {
+    left: 8%;
+    bottom: 64px;
+    width: 54%;
+  }
+
+  .desk-btn::after {
+    left: calc(8% + 27% - 5px);
+    bottom: 56px;
+    width: 10px;
+    height: 10px;
+  }
+
+  .desk-top {
+    left: 4%;
+    right: 4%;
+    bottom: 42px;
+    height: 12px;
+  }
+
+  .desk-top::before,
+  .desk-top::after {
+    top: 12px;
+    height: 16px;
+  }
+
+  .desk-bubble {
+    top: 8px;
+    left: 4%;
+    right: 4%;
+    max-width: none;
+    padding: 5px 8px;
+    font-size: 11px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .desk-bubble::after {
+    right: 22%;
+  }
+
+  .desk-tag {
+    font-size: 12px;
+    padding: 3px 10px;
+  }
+
+  .office-ready .office-detail {
+    margin: 4px 8px 10px;
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .office-detail img {
+    width: 48px;
+    height: 48px;
+  }
+
+  /* tab demos: a little tighter so the window fits under the tabs */
+  .ss-tab {
+    padding: 14px 14px;
+    gap: 12px;
+  }
+
+  .ss-panel,
+  .bq-panel,
+  .std-panel {
+    min-height: 0;
+  }
+
+  .faq-chat {
+    height: 420px;
+  }
+
+  .faq-msg {
+    max-width: 94%;
+  }
+
+  .faq-msg p {
+    font-size: 15px;
+  }
+
+  .faq-chat-foot span {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .fold-phone {
+    --pane-w: 100px;
+  }
+
+  .office-desks {
+    grid-template-columns: 1fr;
+  }
+
+  .office-desks li:last-child {
+    width: 100%;
+  }
+}
+
+@media (max-width: 820px) {
+  .nav-toggle {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* member LINE phone: several real captures cross-fading in one frame */
+.shot-cycle {
+  position: relative;
+}
+
+.shot-cycle img {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.shot-cycle img.is-on {
+  opacity: 1;
+}
+
+/* hero LINE phone uses the cross-fade frame but keeps its absolute spot beside the laptop */
+.hero-visual .phone.shot-cycle {
+  position: absolute;
+  display: block;
+}
+
+.hero-visual .phone.shot-cycle img {
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+/* Hero LINE chat restyled after the real NiCoop rich menu and reply cards */
+.phone.line-chat {
+  background: #8fabd6;
+}
+
+.hero .lc-me .lc-bubble,
+.lc-me .lc-bubble {
+  background: #a3e69b;
+  color: #10233a;
+}
+
+.lc-card-top {
+  padding: 3cqw 3.6cqw;
+  background: linear-gradient(135deg, #0f2233, #0d4038);
+}
+
+.lc-card-top em {
+  display: block;
+  color: #f5c542;
+  font-size: 3.1cqw;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.lc-card-top b {
+  display: block;
+  margin-top: 0.6cqw;
+  font-size: 5.8cqw;
+}
+
+.lc-card-top small {
+  display: block;
+  margin-top: 0.4cqw;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 3cqw;
+}
+
+.lc-card.tone-loan .lc-card-top { background: linear-gradient(135deg, #0d1c33, #163a63); }
+.lc-card.tone-dividend .lc-card-top { background: linear-gradient(135deg, #8a3d0b, #d07318); }
+.lc-card.tone-member .lc-card-top { background: linear-gradient(135deg, #0d3b2e, #11795a); }
+.lc-card.tone-bill .lc-card-top { background: linear-gradient(135deg, #0c3a2c, #0f6b4c); }
+
+.lc-input {
+  justify-content: center;
+  position: relative;
+}
+
+.lc-input em {
+  background: none;
+  color: #1a1a1a;
+  font-size: 4cqw;
+}
+
+.lc-kbd {
+  position: absolute;
+  left: 4cqw;
+  width: 5.4cqw;
+  height: 4.2cqw;
+  border: 0.5cqw solid #333;
+  border-radius: 1cqw;
+}
+
+.lc-menu {
+  gap: 1.6cqw;
+  padding: 1.6cqw;
+  background: radial-gradient(circle at 15% 10%, rgba(52, 211, 166, 0.25), transparent 40%), linear-gradient(160deg, #10232f, #0d1b29 60%, #0f3550);
+}
+
+.lc-tile {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.6cqw;
+  padding: 2.6cqw 1cqw;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 2.4cqw;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 3.6cqw;
+}
+
+.lc-tile b {
+  color: #fff;
+  font-size: 3.5cqw;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.lc-tile small {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 2.3cqw;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.lc-ico {
+  display: grid;
+  place-items: center;
+  width: 10.5cqw;
+  height: 10.5cqw;
+  margin-bottom: 0.8cqw;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  border-radius: 2.6cqw;
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+}
+
+.lc-tile .lc-ico svg {
+  width: 6.4cqw;
+  height: 6.4cqw;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  stroke: var(--c);
+}
+
+.lc-tile:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.lc-tile.is-active {
+  border-color: rgba(52, 211, 166, 0.7);
+  background: rgba(52, 211, 166, 0.16);
+}
+
+.lc-tile.is-active .lc-ico svg {
+  stroke: var(--c);
 }

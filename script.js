@@ -341,121 +341,6 @@ if (foldPhone && !reducedMotion) {
   ).observe(foldPhone);
 }
 
-// Hero LINE chat: rich-menu tiles answer with a balance card (fictional data).
-// While nobody touches it, it demos itself by tapping tiles in turn.
-const lineChat = document.querySelector(".line-chat");
-if (lineChat) {
-  const chat = lineChat.querySelector(".lc-chat");
-  const tiles = [...lineChat.querySelectorAll(".lc-tile")];
-  const REPLIES = {
-    shares: { title: "ทุนเรือนหุ้นสะสม", amount: "186,400.00 บาท", rows: [["หุ้นรายเดือน", "1,200.00"], ["ปันผลปีล่าสุด", "9,320.00"]] },
-    deposit: { title: "เงินฝากรวมทุกบัญชี", amount: "52,780.50 บาท", rows: [["ออมทรัพย์", "32,780.50"], ["ออมทรัพย์พิเศษ", "20,000.00"]] },
-    loan: { title: "เงินกู้สามัญคงเหลือ", amount: "412,000.00 บาท", rows: [["ชำระต่องวด", "8,650.00"], ["ชำระแล้ว", "28 / 120 งวด"]] },
-    bill: { title: "แจ้งยอดหักเงินเดือน ธ.ค. 2569", amount: "9,850.00 บาท", rows: [["ค่าหุ้น", "1,200.00"], ["ชำระเงินกู้สามัญ", "8,650.00"]] },
-    history: { title: "รายการล่าสุด 15 ธ.ค. 2569", amount: "ฝาก +2,000.00", rows: [["หักเงินเดือน 30 พ.ย.", "9,850.00"], ["รับปันผล 2 พ.ค.", "9,320.00"]] },
-    contact: { text: "ฝากข้อความไว้ได้เลยครับ เจ้าหน้าที่สหกรณ์จะตอบกลับในเวลาทำการ" },
-  };
-
-  const el = (tag, className, text) => {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text) node.textContent = text;
-    return node;
-  };
-
-  const push = (node) => {
-    node.classList.add("lc-new");
-    chat.append(node);
-    while (chat.children.length > 4) chat.firstElementChild.remove();
-  };
-
-  const botRow = () => {
-    const row = el("div", "lc-msg lc-bot");
-    const avatar = el("span", "lc-avatar", "N");
-    avatar.setAttribute("aria-hidden", "true");
-    row.append(avatar);
-    return row;
-  };
-
-  const replyNode = (key) => {
-    const data = REPLIES[key];
-    const row = botRow();
-    if (data.text) {
-      row.append(el("p", "lc-bubble", data.text));
-      return row;
-    }
-    const card = el("div", "lc-card");
-    const top = el("div", "lc-card-top");
-    top.append(el("small", "", data.title), el("b", "", data.amount));
-    const list = el("dl");
-    data.rows.forEach(([label, value]) => {
-      const line = el("div");
-      line.append(el("dt", "", label), el("dd", "", value));
-      list.append(line);
-    });
-    card.append(top, list);
-    row.append(card);
-    return row;
-  };
-
-  let pending = 0;
-  const ask = (tile) => {
-    const key = tile.dataset.lc;
-    tiles.forEach((item) => item.classList.toggle("is-active", item === tile));
-    const mine = el("div", "lc-msg lc-me");
-    mine.append(el("p", "lc-bubble", tile.textContent.trim()));
-    push(mine);
-
-    const typing = botRow();
-    const dots = el("span", "lc-typing");
-    dots.append(el("i"), el("i"), el("i"));
-    typing.append(dots);
-    const token = ++pending;
-    window.setTimeout(() => {
-      if (token !== pending) return; // a newer tap took over
-      push(typing);
-      window.setTimeout(() => {
-        typing.remove();
-        if (token === pending) push(replyNode(key));
-      }, 650);
-    }, 250);
-  };
-
-  // Self-demo while the hero is visible and nobody is using the menu.
-  let demoTimer = 0;
-  let demoIndex = 0;
-  let pausedUntil = 0;
-  let visible = false;
-  const DEMO_ORDER = ["shares", "loan", "bill", "deposit"];
-
-  const scheduleDemo = () => {
-    window.clearTimeout(demoTimer);
-    if (reducedMotion || !visible) return;
-    demoTimer = window.setTimeout(() => {
-      if (Date.now() >= pausedUntil) {
-        ask(tiles.find((tile) => tile.dataset.lc === DEMO_ORDER[demoIndex % DEMO_ORDER.length]));
-        demoIndex += 1;
-      }
-      scheduleDemo();
-    }, 3600);
-  };
-
-  tiles.forEach((tile) =>
-    tile.addEventListener("click", () => {
-      pausedUntil = Date.now() + 10000;
-      chat.setAttribute("aria-live", "polite");
-      ask(tile);
-    })
-  );
-
-  new IntersectionObserver(
-    ([entry]) => {
-      visible = entry.isIntersecting;
-      scheduleDemo();
-    },
-    { threshold: 0.4 }
-  ).observe(lineChat);
-}
 
 // FAQ: tap a question on the left and the answer types itself out in the chat panel.
 const faqList = document.querySelector(".faq-list");
@@ -712,3 +597,139 @@ if (office) {
     ).observe(office);
   }
 }
+
+// Hero LINE chat: rich-menu tiles answer with a balance card (fictional data).
+// While nobody touches it, it demos itself by tapping tiles in turn.
+const lineChat = document.querySelector(".line-chat");
+if (lineChat) {
+  const chat = lineChat.querySelector(".lc-chat");
+  const tiles = [...lineChat.querySelectorAll(".lc-tile")];
+  const REPLIES = {
+    member: { tone: "member", kicker: "MEMBER", amount: "เลขที่ 048291", sub: "คุณนิคม · สถานะปกติ", rows: [["หน่วยงาน", "กองคลัง"], ["เป็นสมาชิกมา", "12 ปี"]] },
+    shares: { tone: "dividend", kicker: "DIVIDEND & REFUND", amount: "33,675.00 บาท", sub: "ยอดรับสุทธิ ปี 2569", rows: [["เงินปันผล (5.85%)", "27,495.00"], ["เฉลี่ยคืน (12.50%)", "6,180.00"]] },
+    loan: { tone: "loan", kicker: "LOAN SUMMARY", amount: "842,500.00 บาท", sub: "ยอดเงินต้นคงเหลือรวม 2 สัญญา", rows: [["สม.66/01942", "812,500.00"], ["ฉฉ.69/00815", "30,000.00"]] },
+    deposit: { tone: "deposit", kicker: "DEPOSIT BALANCE", amount: "326,450.75 บาท", sub: "ยอดเงินฝากรวม 2 บัญชี", rows: [["ออมทรัพย์", "74,200.50"], ["ออมทรัพย์พิเศษ", "252,250.25"]] },
+    bill: { tone: "bill", kicker: "ใบแจ้งเรียกเก็บรายเดือน", amount: "22,485.00 บาท", sub: "ประจำเดือน ธันวาคม 2569", rows: [["ค่าหุ้นรายเดือน", "3,500.00"], ["เงินต้นกู้สามัญ", "8,400.00"]] },
+    other: { text: "เลือกบริการได้เลยครับ: ข่าวสารสหกรณ์ ติดต่อเจ้าหน้าที่ หรือดาวน์โหลดแบบฟอร์ม" },
+  };
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+
+  const push = (node) => {
+    node.classList.add("lc-new");
+    chat.append(node);
+    while (chat.children.length > 4) chat.firstElementChild.remove();
+  };
+
+  const botRow = () => {
+    const row = el("div", "lc-msg lc-bot");
+    const avatar = el("span", "lc-avatar", "N");
+    avatar.setAttribute("aria-hidden", "true");
+    row.append(avatar);
+    return row;
+  };
+
+  const replyNode = (key) => {
+    const data = REPLIES[key];
+    const row = botRow();
+    if (data.text) {
+      row.append(el("p", "lc-bubble", data.text));
+      return row;
+    }
+    const card = el("div", `lc-card tone-${data.tone}`);
+    const top = el("div", "lc-card-top");
+    top.append(el("em", "", data.kicker), el("b", "", data.amount), el("small", "", data.sub));
+    const list = el("dl");
+    data.rows.forEach(([label, value]) => {
+      const line = el("div");
+      line.append(el("dt", "", label), el("dd", "", value));
+      list.append(line);
+    });
+    card.append(top, list);
+    row.append(card);
+    return row;
+  };
+
+  let pending = 0;
+  const ask = (tile) => {
+    const key = tile.dataset.lc;
+    tiles.forEach((item) => item.classList.toggle("is-active", item === tile));
+    const mine = el("div", "lc-msg lc-me");
+    mine.append(el("p", "lc-bubble", tile.querySelector("b").textContent.trim()));
+    push(mine);
+
+    const typing = botRow();
+    const dots = el("span", "lc-typing");
+    dots.append(el("i"), el("i"), el("i"));
+    typing.append(dots);
+    const token = ++pending;
+    window.setTimeout(() => {
+      if (token !== pending) return; // a newer tap took over
+      push(typing);
+      window.setTimeout(() => {
+        typing.remove();
+        if (token === pending) push(replyNode(key));
+      }, 650);
+    }, 250);
+  };
+
+  // Self-demo while the hero is visible and nobody is using the menu.
+  let demoTimer = 0;
+  let demoIndex = 0;
+  let pausedUntil = 0;
+  let visible = false;
+  const DEMO_ORDER = ["deposit", "loan", "shares", "bill"];
+
+  const scheduleDemo = () => {
+    window.clearTimeout(demoTimer);
+    if (reducedMotion || !visible) return;
+    demoTimer = window.setTimeout(() => {
+      if (Date.now() >= pausedUntil) {
+        ask(tiles.find((tile) => tile.dataset.lc === DEMO_ORDER[demoIndex % DEMO_ORDER.length]));
+        demoIndex += 1;
+      }
+      scheduleDemo();
+    }, 3600);
+  };
+
+  tiles.forEach((tile) =>
+    tile.addEventListener("click", () => {
+      pausedUntil = Date.now() + 10000;
+      chat.setAttribute("aria-live", "polite");
+      ask(tile);
+    })
+  );
+
+  new IntersectionObserver(
+    ([entry]) => {
+      visible = entry.isIntersecting;
+      scheduleDemo();
+    },
+    { threshold: 0.4 }
+  ).observe(lineChat);
+}
+
+// Member LINE phone: rotate through the real LINE captures while it is on screen.
+document.querySelectorAll(".shot-cycle").forEach((frame) => {
+  const shots = [...frame.querySelectorAll("img")];
+  if (shots.length < 2 || reducedMotion) return;
+  let index = 0;
+  let timer = 0;
+  const next = () => {
+    shots[index].classList.remove("is-on");
+    index = (index + 1) % shots.length;
+    shots[index].classList.add("is-on");
+  };
+  new IntersectionObserver(
+    ([entry]) => {
+      window.clearInterval(timer);
+      if (entry.isIntersecting) timer = window.setInterval(next, 3200);
+    },
+    { threshold: 0.3 }
+  ).observe(frame);
+});
