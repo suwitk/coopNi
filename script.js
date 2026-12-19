@@ -2,6 +2,43 @@ const navToggle = document.querySelector(".nav-toggle");
 const navLinks = document.querySelector(".nav-links");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Scroll reveal in the spirit of "animate on scroll": headings slide up first,
+// then cards and screenshots fade up one after another. Elements that drop back
+// below the screen reset, so the motion plays again on the next scroll down.
+const REVEAL_GROUPS = [
+  [".section-heading > *, .line-copy > *, .standards-copy > *, .contact-info > *", "up", 90],
+  [".proof-inner li, .pain-card, .ss-tab, .feature-card, .standards-grid article, .timeline li, .member, .trust-grid article, .faq-item", "up", 80],
+  [".faq-chat, .ss-window", "zoom", 0],
+  [".screen-shot, .shot-phone, .contact-form", "zoom", 120],
+];
+
+const revealTargets = [];
+REVEAL_GROUPS.forEach(([selector, kind, step]) => {
+  const groups = new Map();
+  document.querySelectorAll(selector).forEach((element) => {
+    const parent = element.parentElement;
+    const index = groups.get(parent) ?? 0;
+    groups.set(parent, index + 1);
+    element.dataset.reveal = kind; // CSS turns this into a plain fade under reduced motion
+    element.style.setProperty("--reveal-delay", `${Math.min(index, 6) * step}ms`);
+    revealTargets.push(element);
+  });
+});
+
+const revealObserver = new IntersectionObserver(
+  (entries) =>
+    entries.forEach((entry) => {
+      if (arrivingSection?.contains(entry.target)) return;
+      if (entry.isIntersecting) {
+        entry.target.classList.add("in-view");
+      } else if (entry.boundingClientRect.top > 0) {
+        entry.target.classList.remove("in-view");
+      }
+    }),
+  { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
+);
+revealTargets.forEach((element) => revealObserver.observe(element));
+
 if (!reducedMotion) {
   const visual = document.querySelector(".hero-visual");
   const laptop = visual?.querySelector(".laptop");
@@ -12,25 +49,180 @@ if (!reducedMotion) {
     laptop?.style.setProperty("--tilt-y", `${((clientY - bounds.top) / bounds.height - 0.5) * -8}deg`);
   });
 
-  visual?.addEventListener("pointerleave", () => laptop?.removeAttribute("style"));
+  visual?.addEventListener("pointerleave", () => {
+    laptop?.style.removeProperty("--tilt-x");
+    laptop?.style.removeProperty("--tilt-y");
+  });
 
-  const revealItems = document.querySelectorAll(
-    ".section-heading, .feature-card, .platform-main, .platform-benefits, .why-card, .why-cta, .price-card, .contact-content"
-  );
-  revealItems.forEach((item) => item.classList.add("is-reveal"));
+  // Gentle parallax: the phone floats faster than the laptop in the hero,
+  // and the navy LINE section background drifts slower than the page.
+  // Values are written straight onto each moving element (not as inherited CSS
+  // variables) so a scroll frame only touches those few layers, not whole sections.
+  const lineSection = document.querySelector("#line");
+  const glow = document.createElement("div");
+  glow.className = "navy-glow";
+  glow.setAttribute("aria-hidden", "true");
+  lineSection?.prepend(glow);
+  const heroLayers = visual
+    ? [
+        [visual.querySelector(".laptop"), -0.06],
+        [visual.querySelector(".phone"), -0.16],
+        [visual.querySelector(".fold-phone"), -0.11],
+      ].filter(([element]) => element)
+    : [];
+  const wideScreen = window.matchMedia("(min-width: 1101px)");
+  let ticking = false;
 
-  const observer = new IntersectionObserver(
-    (entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add("in-view")),
-    { threshold: 0.12 }
+  const updateParallax = () => {
+    ticking = false;
+    const y = window.scrollY;
+    if (wideScreen.matches && y < window.innerHeight * 1.2) {
+      heroLayers.forEach(([element, speed]) => {
+        element.style.translate = `0 ${(y * speed).toFixed(1)}px`;
+      });
+    }
+    if (lineSection) {
+      const rect = lineSection.getBoundingClientRect();
+      if (rect.bottom > 0 && rect.top < window.innerHeight) {
+        glow.style.transform = `translate3d(0, ${(rect.top * 0.25).toFixed(1)}px, 0)`;
+      }
+    }
+  };
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateParallax);
+      }
+    },
+    { passive: true }
   );
-  revealItems.forEach((item) => observer.observe(item));
+  updateParallax();
 }
+
+const closeMenu = () => {
+  navToggle?.setAttribute("aria-expanded", "false");
+  navToggle?.setAttribute("aria-label", "เปิดเมนู");
+  navLinks?.classList.remove("open");
+};
 
 navToggle?.addEventListener("click", () => {
   const expanded = navToggle.getAttribute("aria-expanded") === "true";
   navToggle.setAttribute("aria-expanded", String(!expanded));
+  navToggle.setAttribute("aria-label", expanded ? "เปิดเมนู" : "ปิดเมนู");
   navLinks?.classList.toggle("open");
 });
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && navLinks?.classList.contains("open")) {
+    closeMenu();
+    navToggle?.focus();
+  }
+});
+
+// Scroll position that centres a section's content in the area below the fixed header.
+// Uses offsetTop (ignores reveal transforms) so the landing spot is stable.
+const pageTop = (element) => {
+  let top = 0;
+  for (let node = element; node; node = node.offsetParent) top += node.offsetTop;
+  return top;
+};
+
+const sectionScrollTop = (section) => {
+  const headerHeight = document.querySelector(".site-header")?.offsetHeight ?? 0;
+  const content = section.querySelector(":scope > .block-inner, :scope > .section-content") ?? section;
+  const available = window.innerHeight - headerHeight;
+  const contentTop = pageTop(content);
+  const contentHeight = content.offsetHeight;
+
+  if (contentHeight + 32 >= available) {
+    // Taller than the screen: show its start just under the header.
+    return contentTop - headerHeight - 16;
+  }
+  return contentTop - headerHeight - (available - contentHeight) / 2;
+};
+
+// Entrance animation replayed on a section after jumping to it from the menu:
+// text rises in first, then images and cards, staggered.
+const ARRIVE_TEXT = ".section-kicker, h2, .section-heading p, .line-copy > p, .standards-copy > p, .check-list li, .team-card p, .contact-info p, .contact-info dl";
+const ARRIVE_MEDIA = "img, .shot-phone, .line-demo figcaption, .mock-screen, .feature-card, .pain-card, .solution-card h3, .timeline li, .trust-grid article, .standards-grid article, .contact-form, .member";
+
+// The section being jumped to from the menu. While the page glides there, the scroll
+// reveal leaves that section alone, so its entrance plays once, after the scroll stops.
+let arrivingSection = null;
+const ARRIVE_ALL = `${ARRIVE_TEXT}, ${ARRIVE_MEDIA}`;
+
+const prepareArrival = (section) => {
+  if (section === document.body) return;
+  if (arrivingSection && arrivingSection !== section) playArrival(arrivingSection); // a second click mid-scroll
+  arrivingSection = section;
+  section.querySelectorAll("[data-reveal]").forEach((item) => {
+    item.style.transition = "none"; // hide at once, without a fade-out
+    item.classList.remove("in-view");
+  });
+  section.querySelectorAll(ARRIVE_ALL).forEach((element) => {
+    if (!element.closest("[data-reveal]")) element.classList.add("arrive-wait");
+  });
+};
+
+const playArrival = (section) => {
+  if (section === document.body) return;
+  arrivingSection = null;
+  const reveals = [...section.querySelectorAll("[data-reveal]")];
+  reveals.forEach((item) => item.style.removeProperty("transition"));
+  void section.offsetWidth; // commit the hidden state before revealing
+  reveals.forEach((item) => item.classList.add("in-view"));
+
+  // Anything not covered by the scroll reveal gets a short keyframe entrance.
+  const animate = (elements, kind, startDelay, step) => {
+    elements
+      .filter((element) => !element.closest("[data-reveal]"))
+      .forEach((element, index) => {
+        element.classList.remove("arrive-wait");
+        element.style.setProperty("--arrive-delay", `${startDelay + Math.min(index, 8) * step}ms`);
+        element.classList.add(kind);
+        element.addEventListener("animationend", () => element.classList.remove(kind), { once: true });
+      });
+  };
+
+  animate([...section.querySelectorAll(ARRIVE_TEXT)], "arrive-text", 0, 70);
+  animate([...section.querySelectorAll(ARRIVE_MEDIA)], "arrive-media", 180, 60);
+};
+
+const whenScrollEnds = (callback) => {
+  // scrollend is not available everywhere, so also watch for the position to settle.
+  let done = false;
+  let lastY = window.scrollY;
+  let stillFrames = 0;
+  let moved = false;
+  const started = performance.now();
+
+  const finish = () => {
+    if (done) return;
+    done = true;
+    window.removeEventListener("scrollend", finish);
+    callback();
+  };
+
+  const watch = () => {
+    if (done) return;
+    const delta = Math.abs(window.scrollY - lastY);
+    if (delta >= 1) moved = true;
+    stillFrames = delta < 1 ? stillFrames + 1 : 0;
+    lastY = window.scrollY;
+    if ((moved && stillFrames >= 6) || performance.now() - started > 2000) {
+      finish();
+      return;
+    }
+    requestAnimationFrame(watch);
+  };
+
+  window.addEventListener("scrollend", finish, { once: true });
+  window.setTimeout(finish, 2200); // never leave content hidden, even if frames are paused
+  requestAnimationFrame(watch);
+};
 
 document.querySelectorAll('a[href^="#"]').forEach((link) => {
   link.addEventListener("click", (event) => {
@@ -47,31 +239,413 @@ document.querySelectorAll('a[href^="#"]').forEach((link) => {
     }
 
     event.preventDefault();
-    navToggle?.setAttribute("aria-expanded", "false");
-    navLinks?.classList.remove("open");
+    closeMenu();
 
-    const targetTop =
-      target === document.body
-        ? 0
-        : target.getBoundingClientRect().top + window.scrollY;
+    const targetTop = target === document.body ? 0 : sectionScrollTop(target);
 
     window.scrollTo({
       top: Math.max(0, targetTop),
-      behavior: "smooth",
+      behavior: reducedMotion ? "auto" : "smooth",
     });
+    history.pushState(null, "", targetId);
+    prepareArrival(target);
+    if (Math.abs(window.scrollY - Math.max(0, targetTop)) < 4) {
+      playArrival(target);
+    } else {
+      whenScrollEnds(() => playArrival(target));
+    }
+    if (target !== document.body) {
+      target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+    }
   });
 });
 
-document.querySelector(".contact-form")?.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const button = event.currentTarget.querySelector("button");
-  const originalText = button.textContent;
-  button.textContent = "ส่งข้อความแล้ว";
-  button.disabled = true;
+const contactForm = document.querySelector(".contact-form");
 
+const fieldMessage = (field) => {
+  if (field.validity.valueMissing) {
+    if (field.type === "checkbox") return "กรุณายินยอมก่อนส่งคำขอ";
+    if (field.tagName === "SELECT") return "กรุณาเลือกจำนวนสมาชิก";
+    return "กรุณากรอกช่องนี้";
+  }
+  if (field.validity.patternMismatch || field.validity.typeMismatch) return "รูปแบบไม่ถูกต้อง กรุณาตรวจอีกครั้ง";
+  return "";
+};
+
+const showFieldError = (field) => {
+  const label = field.closest("label");
+  let error = label?.querySelector(".field-error");
+  const message = fieldMessage(field);
+
+  if (!message) {
+    field.removeAttribute("aria-invalid");
+    error?.remove();
+    return true;
+  }
+
+  if (!error && label) {
+    error = document.createElement("span");
+    error.className = "field-error";
+    error.id = `${field.name}-error`;
+    label.append(error);
+  }
+  if (error) error.textContent = message;
+  field.setAttribute("aria-invalid", "true");
+  field.setAttribute("aria-describedby", `${field.name}-error`);
+  return false;
+};
+
+contactForm?.querySelectorAll("input, select, textarea").forEach((field) => {
+  field.addEventListener("blur", () => field.hasAttribute("aria-invalid") && showFieldError(field));
+  field.addEventListener("change", () => field.hasAttribute("aria-invalid") && showFieldError(field));
+});
+
+contactForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const fields = [...contactForm.querySelectorAll("[required]")];
+  const invalid = fields.filter((field) => !showFieldError(field));
+
+  if (invalid.length) {
+    invalid[0].focus();
+    return;
+  }
+
+  const button = contactForm.querySelector("button");
+  const status = contactForm.querySelector(".form-status");
+  const originalText = button.textContent;
+  button.disabled = true;
+  button.textContent = "กำลังส่ง...";
+
+  // TODO: ส่งข้อมูลจริงไปยัง LINE OA / อีเมล / Google Sheet (ตอนนี้ยังไม่ได้ส่งไปไหน)
   window.setTimeout(() => {
+    status.textContent = "ได้รับคำขอนัดสาธิตแล้ว ทีมงานจะติดต่อกลับ";
     button.textContent = originalText;
     button.disabled = false;
-    event.currentTarget.reset();
-  }, 1800);
+    contactForm.reset();
+  }, 600);
 });
+
+// Hero foldable phone: spin in, then unfold. Replays each time the hero comes back on screen.
+const foldPhone = document.querySelector(".fold-phone");
+if (foldPhone && !reducedMotion) {
+  new IntersectionObserver(
+    ([entry]) => {
+      if (entry.isIntersecting) {
+        foldPhone.classList.add("play");
+      } else {
+        foldPhone.classList.remove("play");
+      }
+    },
+    { threshold: 0.35 }
+  ).observe(foldPhone);
+}
+
+// Hero LINE chat: rich-menu tiles answer with a balance card (fictional data).
+// While nobody touches it, it demos itself by tapping tiles in turn.
+const lineChat = document.querySelector(".line-chat");
+if (lineChat) {
+  const chat = lineChat.querySelector(".lc-chat");
+  const tiles = [...lineChat.querySelectorAll(".lc-tile")];
+  const REPLIES = {
+    shares: { title: "ทุนเรือนหุ้นสะสม", amount: "186,400.00 บาท", rows: [["หุ้นรายเดือน", "1,200.00"], ["ปันผลปีล่าสุด", "9,320.00"]] },
+    deposit: { title: "เงินฝากรวมทุกบัญชี", amount: "52,780.50 บาท", rows: [["ออมทรัพย์", "32,780.50"], ["ออมทรัพย์พิเศษ", "20,000.00"]] },
+    loan: { title: "เงินกู้สามัญคงเหลือ", amount: "412,000.00 บาท", rows: [["ชำระต่องวด", "8,650.00"], ["ชำระแล้ว", "28 / 120 งวด"]] },
+    bill: { title: "แจ้งยอดหักเงินเดือน ธ.ค. 2569", amount: "9,850.00 บาท", rows: [["ค่าหุ้น", "1,200.00"], ["ชำระเงินกู้สามัญ", "8,650.00"]] },
+    history: { title: "รายการล่าสุด 15 ธ.ค. 2569", amount: "ฝาก +2,000.00", rows: [["หักเงินเดือน 30 พ.ย.", "9,850.00"], ["รับปันผล 2 พ.ค.", "9,320.00"]] },
+    contact: { text: "ฝากข้อความไว้ได้เลยครับ เจ้าหน้าที่สหกรณ์จะตอบกลับในเวลาทำการ" },
+  };
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+
+  const push = (node) => {
+    node.classList.add("lc-new");
+    chat.append(node);
+    while (chat.children.length > 4) chat.firstElementChild.remove();
+  };
+
+  const botRow = () => {
+    const row = el("div", "lc-msg lc-bot");
+    const avatar = el("span", "lc-avatar", "N");
+    avatar.setAttribute("aria-hidden", "true");
+    row.append(avatar);
+    return row;
+  };
+
+  const replyNode = (key) => {
+    const data = REPLIES[key];
+    const row = botRow();
+    if (data.text) {
+      row.append(el("p", "lc-bubble", data.text));
+      return row;
+    }
+    const card = el("div", "lc-card");
+    const top = el("div", "lc-card-top");
+    top.append(el("small", "", data.title), el("b", "", data.amount));
+    const list = el("dl");
+    data.rows.forEach(([label, value]) => {
+      const line = el("div");
+      line.append(el("dt", "", label), el("dd", "", value));
+      list.append(line);
+    });
+    card.append(top, list);
+    row.append(card);
+    return row;
+  };
+
+  let pending = 0;
+  const ask = (tile) => {
+    const key = tile.dataset.lc;
+    tiles.forEach((item) => item.classList.toggle("is-active", item === tile));
+    const mine = el("div", "lc-msg lc-me");
+    mine.append(el("p", "lc-bubble", tile.textContent.trim()));
+    push(mine);
+
+    const typing = botRow();
+    const dots = el("span", "lc-typing");
+    dots.append(el("i"), el("i"), el("i"));
+    typing.append(dots);
+    const token = ++pending;
+    window.setTimeout(() => {
+      if (token !== pending) return; // a newer tap took over
+      push(typing);
+      window.setTimeout(() => {
+        typing.remove();
+        if (token === pending) push(replyNode(key));
+      }, 650);
+    }, 250);
+  };
+
+  // Self-demo while the hero is visible and nobody is using the menu.
+  let demoTimer = 0;
+  let demoIndex = 0;
+  let pausedUntil = 0;
+  let visible = false;
+  const DEMO_ORDER = ["shares", "loan", "bill", "deposit"];
+
+  const scheduleDemo = () => {
+    window.clearTimeout(demoTimer);
+    if (reducedMotion || !visible) return;
+    demoTimer = window.setTimeout(() => {
+      if (Date.now() >= pausedUntil) {
+        ask(tiles.find((tile) => tile.dataset.lc === DEMO_ORDER[demoIndex % DEMO_ORDER.length]));
+        demoIndex += 1;
+      }
+      scheduleDemo();
+    }, 3600);
+  };
+
+  tiles.forEach((tile) =>
+    tile.addEventListener("click", () => {
+      pausedUntil = Date.now() + 10000;
+      chat.setAttribute("aria-live", "polite");
+      ask(tile);
+    })
+  );
+
+  new IntersectionObserver(
+    ([entry]) => {
+      visible = entry.isIntersecting;
+      scheduleDemo();
+    },
+    { threshold: 0.4 }
+  ).observe(lineChat);
+}
+
+// FAQ: tap a question on the left and the answer types itself out in the chat panel.
+const faqList = document.querySelector(".faq-list");
+const faqLog = document.querySelector(".faq-log");
+if (faqList && faqLog) {
+  document.querySelector(".faq-layout")?.classList.add("faq-ready");
+  const questions = [...faqList.querySelectorAll(".faq-q")];
+  const narrow = window.matchMedia("(max-width: 900px)");
+  const segmenter = "Segmenter" in Intl ? new Intl.Segmenter("th", { granularity: "word" }) : null;
+  const pieces = (text) => (segmenter ? [...segmenter.segment(text)].map((part) => part.segment) : [...text]);
+  let run = 0;
+  let finishCurrent = null;
+
+  const message = (who, text) => {
+    const row = document.createElement("div");
+    row.className = `faq-msg faq-msg-${who} lc-new`;
+    const bubble = document.createElement("p");
+    if (text) bubble.textContent = text;
+    row.append(bubble);
+    faqLog.append(row);
+    while (faqLog.children.length > 9) faqLog.firstElementChild.remove();
+    return bubble;
+  };
+
+  const toBottom = () => {
+    faqLog.scrollTop = faqLog.scrollHeight;
+  };
+
+  const ask = (button) => {
+    finishCurrent?.();
+    const id = ++run;
+    const question = button.querySelector(".faq-text").textContent.trim();
+    const answer = button.parentElement.querySelector(".faq-a").textContent.trim();
+
+    questions.forEach((item) => item.removeAttribute("aria-current"));
+    button.setAttribute("aria-current", "true");
+    button.classList.add("is-asked");
+    message("me", question);
+
+    // Screen readers get the whole answer at once; the typing effect is visual only.
+    const row = document.createElement("div");
+    row.className = "faq-msg faq-msg-bot lc-new";
+    const typing = document.createElement("span");
+    typing.className = "faq-typing";
+    typing.setAttribute("aria-hidden", "true");
+    typing.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
+    row.append(typing);
+    faqLog.append(row);
+    toBottom();
+
+    const bubble = document.createElement("p");
+    const visible = document.createElement("span");
+    visible.setAttribute("aria-hidden", "true");
+    const spoken = document.createElement("span");
+    spoken.className = "visually-hidden";
+    spoken.textContent = answer;
+    bubble.append(visible, spoken);
+
+    const parts = pieces(answer);
+    let index = 0;
+    let timer = 0;
+    const done = () => {
+      window.clearTimeout(timer);
+      visible.textContent = answer;
+      bubble.classList.remove("faq-streaming");
+      if (typing.isConnected) typing.replaceWith(bubble);
+      toBottom();
+      finishCurrent = null;
+    };
+    finishCurrent = done;
+
+    if (reducedMotion) {
+      done();
+      return;
+    }
+
+    const stream = () => {
+      if (id !== run) return;
+      visible.textContent += parts[index];
+      index += 1;
+      toBottom();
+      if (index >= parts.length) {
+        done();
+        return;
+      }
+      timer = window.setTimeout(stream, 45);
+    };
+
+    timer = window.setTimeout(() => {
+      if (id !== run) return;
+      bubble.classList.add("faq-streaming");
+      typing.replaceWith(bubble);
+      stream();
+    }, 750);
+  };
+
+  questions.forEach((button) =>
+    button.addEventListener("click", () => {
+      ask(button);
+      if (narrow.matches) {
+        document.querySelector(".faq-chat")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+      }
+    })
+  );
+
+  // The first question answers itself the first time the section is seen, so the panel never looks empty.
+  const intro = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      intro.disconnect();
+      if (!faqList.querySelector("[aria-current]")) window.setTimeout(() => ask(questions[0]), 500);
+    },
+    { threshold: 0.5 }
+  );
+  intro.observe(faqLog);
+}
+
+// Self-service tabs: each tab plays its task in the app window. While the section is on
+// screen and nobody has picked a tab, it moves to the next one on its own.
+const ssTabs = [...document.querySelectorAll(".ss-tab")];
+if (ssTabs.length) {
+  const ssLayout = document.querySelector(".ss-layout");
+  const CYCLE = 7500;
+  let current = 0;
+  let timer = 0;
+  let onScreen = false;
+  let userPicked = false;
+
+  const show = (index, focus = false) => {
+    current = (index + ssTabs.length) % ssTabs.length;
+    ssTabs.forEach((tab, i) => {
+      const selected = i === current;
+      const panel = document.getElementById(tab.getAttribute("aria-controls"));
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      panel.hidden = !selected;
+      panel.classList.remove("play");
+      if (selected) {
+        void panel.offsetWidth; // restart the sequence
+        panel.classList.add("play");
+      }
+    });
+    if (focus) ssTabs[current].focus();
+    // restart the progress bar
+    ssLayout.classList.remove("ss-auto");
+    if (auto()) {
+      void ssLayout.offsetWidth;
+      ssLayout.classList.add("ss-auto");
+    }
+    schedule();
+  };
+
+  const auto = () => onScreen && !userPicked && !reducedMotion;
+
+  const schedule = () => {
+    window.clearTimeout(timer);
+    if (auto()) timer = window.setTimeout(() => show(current + 1), CYCLE);
+  };
+
+  ssLayout.style.setProperty("--ss-cycle", `${CYCLE}ms`);
+
+  ssTabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => {
+      userPicked = true;
+      show(i);
+    });
+    tab.addEventListener("keydown", (event) => {
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+      if (step) {
+        event.preventDefault();
+        userPicked = true;
+        show(current + step, true);
+      } else if (event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        userPicked = true;
+        show(event.key === "Home" ? 0 : ssTabs.length - 1, true);
+      }
+    });
+  });
+
+  new IntersectionObserver(
+    ([entry]) => {
+      const wasOnScreen = onScreen;
+      onScreen = entry.isIntersecting;
+      if (onScreen && !wasOnScreen) show(current); // replay when the section comes into view
+      if (!onScreen) {
+        window.clearTimeout(timer);
+        ssLayout.classList.remove("ss-auto");
+      }
+    },
+    { threshold: 0.35 }
+  ).observe(ssLayout);
+}
