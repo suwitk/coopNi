@@ -7390,3 +7390,10 @@ h2 {
 .lc-tile.is-active .lc-ico svg {
   stroke: var(--c);
 }
+
+/* desktop hero: LINE phone sits past the laptop's right edge so the base doesn't peek out beside it */
+@media (min-width: 1101px) {
+  .hero-visual .phone.line-chat {
+    right: -22px;
+  }
+}
