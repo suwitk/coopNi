@@ -7,8 +7,8 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matc
 // below the screen reset, so the motion plays again on the next scroll down.
 const REVEAL_GROUPS = [
   [".section-heading > *, .line-copy > *, .standards-copy > *, .contact-info > *", "up", 90],
-  [".proof-inner li, .pain-card, .ss-tab, .feature-card, .standards-grid article, .timeline li, .member, .trust-grid article, .faq-item", "up", 80],
-  [".faq-chat, .ss-window", "zoom", 0],
+  [".proof-inner li, .pain-card, .ss-tab, .feature-card, .timeline li, .trust-grid article, .faq-item", "up", 80],
+  [".faq-chat, .ss-window, .bq-screen, .office", "zoom", 0],
   [".screen-shot, .shot-phone, .contact-form", "zoom", 120],
 ];
 
@@ -147,7 +147,7 @@ const sectionScrollTop = (section) => {
 // Entrance animation replayed on a section after jumping to it from the menu:
 // text rises in first, then images and cards, staggered.
 const ARRIVE_TEXT = ".section-kicker, h2, .section-heading p, .line-copy > p, .standards-copy > p, .check-list li, .team-card p, .contact-info p, .contact-info dl";
-const ARRIVE_MEDIA = "img, .shot-phone, .line-demo figcaption, .mock-screen, .feature-card, .pain-card, .solution-card h3, .timeline li, .trust-grid article, .standards-grid article, .contact-form, .member";
+const ARRIVE_MEDIA = "img, .shot-phone, .line-demo figcaption, .mock-screen, .feature-card, .pain-card, .solution-card h3, .timeline li, .trust-grid article, .standards-grid article, .contact-form";
 
 // The section being jumped to from the menu. While the page glides there, the scroll
 // reveal leaves that section alone, so its entrance plays once, after the scroll stops.
@@ -573,11 +573,11 @@ if (faqList && faqLog) {
   intro.observe(faqLog);
 }
 
-// Self-service tabs: each tab plays its task in the app window. While the section is on
+// Tab demos (self-service section and board questions): each tab plays its story in the panel. While the section is on
 // screen and nobody has picked a tab, it moves to the next one on its own.
-const ssTabs = [...document.querySelectorAll(".ss-tab")];
-if (ssTabs.length) {
-  const ssLayout = document.querySelector(".ss-layout");
+document.querySelectorAll(".ss-layout").forEach((ssLayout) => {
+  const ssTabs = [...ssLayout.querySelectorAll(".ss-tab")];
+  if (!ssTabs.length) return;
   const CYCLE = 7500;
   let current = 0;
   let timer = 0;
@@ -648,4 +648,67 @@ if (ssTabs.length) {
     },
     { threshold: 0.35 }
   ).observe(ssLayout);
+});
+
+// Team office: each desk shows what that person is busy with; tap a desk for their role.
+const office = document.querySelector(".office");
+if (office) {
+  office.classList.add("office-ready");
+  const detail = office.querySelector(".office-detail");
+  const desks = [...office.querySelectorAll(".desk-btn")];
+  const STATUS = [
+    ["ตรวจงบทดลอง", "ทบทวนระเบียบเงินกู้", "ปิดบัญชีสิ้นเดือน"],
+    ["ทดสอบการคำนวณดอกเบี้ย", "ปรับฐานข้อมูลยอดหุ้น", "ตรวจยอดให้ตรงทุกบัญชี"],
+    ["จัดหน้าจอรับฝากเงิน", "ทดสอบกับเจ้าหน้าที่", "ปรับปุ่มให้กดง่ายขึ้น"],
+    ["สแกนช่องโหว่", "ตรวจสิทธิ์ผู้ใช้", "สำรองข้อมูลเสร็จแล้ว"],
+    ["ย้ายข้อมูลสหกรณ์", "อบรมเจ้าหน้าที่", "ตอบ LINE ลูกค้า"],
+  ];
+
+  const select = (index, animate = true) => {
+    desks.forEach((desk, i) => desk.setAttribute("aria-pressed", String(i === index)));
+    const info = desks[index].parentElement.querySelector(".desk-info");
+    const photo = desks[index].querySelector(".desk-person").cloneNode();
+    photo.removeAttribute("loading");
+    photo.className = "";
+    const text = document.createElement("div");
+    text.append(...[...info.children].map((child) => child.cloneNode(true)));
+    detail.replaceChildren(photo, text);
+    detail.classList.remove("is-new");
+    if (animate && !reducedMotion) {
+      void detail.offsetWidth;
+      detail.classList.add("is-new");
+    }
+  };
+
+  desks.forEach((desk, i) => desk.addEventListener("click", () => select(i)));
+  select(0, false);
+
+  // Status bubbles take turns changing, so the office feels busy without everything moving at once.
+  const bubbles = desks.map((desk) => desk.querySelector(".desk-bubble"));
+  const step = STATUS.map(() => 0);
+  bubbles.forEach((bubble, i) => {
+    bubble.textContent = STATUS[i][0];
+  });
+
+  if (!reducedMotion) {
+    let turn = 0;
+    let timer = 0;
+    const tick = () => {
+      const i = turn % bubbles.length;
+      turn += 1;
+      step[i] = (step[i] + 1) % STATUS[i].length;
+      bubbles[i].classList.add("is-swapping");
+      window.setTimeout(() => {
+        bubbles[i].textContent = STATUS[i][step[i]];
+        bubbles[i].classList.remove("is-swapping");
+      }, 300);
+    };
+    new IntersectionObserver(
+      ([entry]) => {
+        window.clearInterval(timer);
+        if (entry.isIntersecting) timer = window.setInterval(tick, 1400);
+      },
+      { threshold: 0.2 }
+    ).observe(office);
+  }
 }
