@@ -326,7 +326,7 @@ contactForm?.addEventListener("submit", (event) => {
   }, 600);
 });
 
-// Hero foldable phone: a short loop on the opened screen. Home screen, tap the OomSap
+// Hero foldable phone: a short loop on the opened screen. Home screen, tap the Oom
 // icon, face-scan sign-in, then the app. Runs only while the phone is on screen.
 const foldPhone = document.querySelector(".fold-phone");
 if (foldPhone) {

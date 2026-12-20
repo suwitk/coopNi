@@ -1,4 +1,4 @@
-# OomSap landing page: search engines and AI assistants are welcome to read it.
+# Oom landing page: search engines and AI assistants are welcome to read it.
 User-agent: *
 Allow: /
 
