@@ -4249,132 +4249,389 @@ img.member-photo {
   }
 }
 
-/* Hero: member mobile app on a book-style foldable phone.
-   Plays once the hero is on screen: the folded phone turns around a full spin,
-   then the right half swings open on the hinge to show two app screens. */
+/* Hero: member mobile app on an opened foldable phone (no spin).
+   A short loop plays on the inner screen: home screen -> tap the NexCoop icon ->
+   face scan sign-in -> the app's home and loan screens side by side. */
 .fold-phone {
   --pane-w: 180px;
+  --bezel: calc(var(--pane-w) * 0.036);
   position: absolute;
   left: -12px;
   bottom: -22px;
   z-index: 2;
-  display: flex;
   width: calc(var(--pane-w) * 2);
   aspect-ratio: 300 / 254;
+  padding: var(--bezel);
+  border-radius: calc(var(--pane-w) * 0.12);
+  background: #101827;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   transform: translateZ(70px) rotateY(10deg) rotateX(3deg);
-  transform-origin: 25% 50%; /* centre of the folded phone */
-  transform-style: preserve-3d;
   translate: 0 var(--py-app, 0px);
   filter: drop-shadow(0 22px 30px rgba(2, 23, 58, 0.32));
 }
 
-.fold-pane {
-  position: relative;
-  flex: 1 1 0;
-  transform-style: preserve-3d;
-}
-
-.fold-left {
-  transform-origin: right center;
-}
-
-.fold-right {
-  transform-origin: left center;
-}
-
-.fold-face {
+/* hinge crease down the middle */
+.fold-phone::after {
+  content: "";
   position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: #101827;
-  backface-visibility: hidden;
+  top: var(--bezel);
+  bottom: var(--bezel);
+  left: 50%;
+  width: 1px;
+  background: linear-gradient(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.22) 50%, rgba(0, 0, 0, 0.05));
+  pointer-events: none;
 }
 
-.fold-front {
-  border: 6px solid #101827;
+.fp-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  border-radius: calc(var(--pane-w) * 0.085);
   background: #f3f6fb;
 }
 
-.fold-left .fold-face {
-  border-radius: 26px 4px 4px 26px;
+.fp-stage {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s linear 0.55s;
 }
 
-.fold-right .fold-face {
-  border-radius: 4px 26px 26px 4px;
+.fold-phone[data-step="home"] .fp-home,
+.fold-phone[data-step="tap"] .fp-home,
+.fold-phone[data-step="login"] .fp-login,
+.fold-phone[data-step="ok"] .fp-login,
+.fold-phone[data-step="app"] .fp-app {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
 }
 
-.fold-left .fold-front {
-  border-right-width: 2px;
+.fp-bar {
+  position: absolute;
+  top: 1.6cqw;
+  left: 5cqw;
+  right: 5cqw;
+  display: flex;
+  justify-content: space-between;
+  font-size: 2.8cqw;
+  line-height: 1;
 }
 
-.fold-right .fold-front {
-  border-left-width: 2px;
+.fp-bar b {
+  font-weight: 700;
 }
 
-.fold-face img {
+/* 1. home screen */
+.fp-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  color: var(--blue-dark);
+  /* light wallpaper so the phone stands out from the navy hero: soft sky with layered waves */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpath d='M0 205C70 170 130 240 210 215S330 150 400 175V300H0Z' fill='%23bcd7fb' fill-opacity='.55'/%3E%3Cpath d='M0 240C90 205 160 270 250 245S350 210 400 225V300H0Z' fill='%237fb2f5' fill-opacity='.55'/%3E%3Cpath d='M0 272C80 250 170 292 260 276S360 255 400 262V300H0Z' fill='%23075fd8' fill-opacity='.55'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat,
+    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.95), transparent 45%),
+    radial-gradient(circle at 88% 12%, rgba(125, 211, 252, 0.45), transparent 40%),
+    linear-gradient(180deg, #eef5ff 0%, #dbe9fd 55%, #c4dafa 100%);
+}
+
+.fp-home .fp-bar {
+  color: var(--blue-dark);
+}
+
+.fp-widget {
+  display: grid;
+  justify-items: center;
+  gap: 1cqw;
+}
+
+.fp-widget b {
+  font-size: 11cqw;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.fp-widget b {
+  color: var(--navy);
+}
+
+.fp-widget span {
+  font-size: 3cqw;
+  font-weight: 600;
+  color: #3d5576;
+}
+
+.fp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3.2cqw 1cqw;
+  margin: 0;
+  padding: 0 3cqw 0 2cqw;
+  list-style: none;
+}
+
+.fp-grid li {
+  display: grid;
+  justify-items: center;
+  gap: 0.9cqw;
+  font-size: 2.3cqw;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: #1f3556;
+}
+
+.fp-ico {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 9.6cqw;
+  aspect-ratio: 1;
+  border-radius: 2.6cqw;
+  background: linear-gradient(150deg, var(--a), var(--b));
+  box-shadow: 0 0.6cqw 1.4cqw rgba(0, 30, 70, 0.18), inset 0 0 0 1px rgba(0, 30, 70, 0.06);
+}
+
+.fp-grid li.fp-app-me {
+  font-weight: 700;
+  opacity: 1;
+}
+
+.fp-ico-me {
+  font-size: 5.4cqw;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(150deg, #2b7cf0, #002b63);
+  box-shadow: 0 0 0 0.5cqw #fff, 0 0 0 0.9cqw rgba(7, 95, 216, 0.35), 0 0.8cqw 2cqw rgba(0, 30, 70, 0.3);
+  transition: transform 0.2s ease;
+}
+
+/* finger tap on the NexCoop icon */
+.fp-tap {
+  position: absolute;
+  inset: -2cqw;
+  border-radius: 50%;
+  background: rgba(7, 95, 216, 0.35);
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+.fold-phone[data-step="tap"] .fp-ico-me {
+  transform: scale(0.88);
+}
+
+.fold-phone[data-step="tap"] .fp-tap {
+  animation: fp-tap 0.7s ease-out both;
+}
+
+@keyframes fp-tap {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* 2. sign-in with a face scan: the screen grows out of the app icon */
+.fp-login {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  color: var(--blue-dark);
+  background: linear-gradient(180deg, #fff, #eaf1fb);
+  transform: scale(0.15);
+  transform-origin: 75% 50%;
+}
+
+.fp-welcome {
+  display: grid;
+  justify-items: center;
+  gap: 0.8cqw;
+  padding: 0 3cqw;
+  text-align: center;
+}
+
+.fp-logo {
+  display: grid;
+  place-items: center;
+  width: 13cqw;
+  aspect-ratio: 1;
+  margin-bottom: 1.2cqw;
+  border-radius: 3.6cqw;
+  font-size: 7.4cqw;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(150deg, #2b7cf0, #002b63);
+}
+
+.fp-welcome b {
+  font-size: 4.2cqw;
+  line-height: 1.2;
+}
+
+.fp-welcome small {
+  font-size: 2.6cqw;
+  color: #5b6b82;
+}
+
+.fp-welcome em {
+  margin-top: 2cqw;
+  font-size: 3.1cqw;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--blue);
+}
+
+.fp-face {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2.4cqw;
+}
+
+.fp-scan {
+  position: relative;
+  display: block;
+  width: 17cqw;
+  aspect-ratio: 1;
+  overflow: hidden;
+  color: var(--blue);
+}
+
+.fp-scan svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fp-check {
+  stroke: #16a34a;
+  stroke-width: 4.2;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  opacity: 0;
+}
+
+.fp-beam {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 10%;
+  height: 2px;
+  border-radius: 2px;
+  background: #3b8cff;
+  box-shadow: 0 0 1.6cqw 0.6cqw rgba(59, 140, 255, 0.5);
+  opacity: 0;
+}
+
+.fold-phone[data-step="login"] .fp-beam {
+  animation: fp-beam 1.1s ease-in-out 0.35s infinite alternate;
+}
+
+@keyframes fp-beam {
+  0% {
+    opacity: 1;
+    top: 12%;
+  }
+  100% {
+    opacity: 1;
+    top: 86%;
+  }
+}
+
+.fold-phone[data-step="ok"] .fp-scan {
+  color: #16a34a;
+}
+
+.fold-phone[data-step="ok"] .fp-face-in {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.fold-phone[data-step="ok"] .fp-check {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.45s ease 0.1s, opacity 0.1s ease;
+}
+
+.fp-msg {
+  grid-area: 2 / 1;
+  font-size: 2.9cqw;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: opacity 0.25s ease;
+}
+
+.fp-msg-scan {
+  color: #5b6b82;
+}
+
+.fp-msg-ok {
+  color: #16a34a;
+  opacity: 0;
+}
+
+.fold-phone[data-step="ok"] .fp-msg-scan {
+  opacity: 0;
+}
+
+.fold-phone[data-step="ok"] .fp-msg-ok {
+  opacity: 1;
+}
+
+/* 3. the app: home menu on the left half, loan details on the right */
+.fp-app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1px;
+  background: #d6dfeb;
+  transform: translateY(3%);
+}
+
+.fp-app img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: top center;
+  background: #f3f6fb;
 }
 
-.fold-back {
-  transform: rotateY(180deg);
-}
-
-/* back of the left half: phone body with a camera bump */
-.fold-left .fold-back {
-  border-radius: 4px 26px 26px 4px;
-  background: linear-gradient(150deg, #23324a, #0c1626 70%);
-}
-
-.fold-left .fold-back::before {
-  content: "";
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 38px;
-  height: 64px;
-  border-radius: 14px;
-  background: #0a111d;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08);
-}
-
-/* outside of the right half when folded: cover screen */
-.fold-cover {
-  border: 6px solid #101827;
-  border-radius: 26px 4px 4px 26px;
-}
-
-.fold-phone.play {
-  animation: fold-turn 1.3s cubic-bezier(0.3, 0.7, 0.2, 1) both;
-}
-
-.fold-phone.play .fold-right {
-  animation: fold-open 0.9s cubic-bezier(0.5, 0, 0.2, 1) 1.25s both;
-}
-
-@keyframes fold-turn {
-  from {
-    opacity: 0;
-    transform: translateZ(70px) rotateY(-350deg) rotateX(3deg) scale(0.9);
+/* Animation effects off: keep the same story, but only cross-fade between screens. */
+@media (prefers-reduced-motion: reduce) {
+  .fp-stage,
+  .fp-login,
+  .fp-app {
+    transform: none;
   }
-  20% {
+
+  .fold-phone[data-step="tap"] .fp-tap {
+    animation: none;
+    opacity: 0.6;
+    transform: scale(1);
+  }
+
+  .fold-phone[data-step="tap"] .fp-ico-me {
+    transform: none;
+  }
+
+  .fold-phone[data-step="login"] .fp-beam {
+    animation: none;
     opacity: 1;
+    top: 48%;
   }
-  to {
-    opacity: 1;
-    transform: translateZ(70px) rotateY(10deg) rotateX(3deg);
-  }
-}
 
-@keyframes fold-open {
-  from {
-    transform: rotateY(-180deg);
-  }
-  to {
-    transform: rotateY(0deg);
+  .fold-phone[data-step="ok"] .fp-check {
+    transition: opacity 0.2s ease;
   }
 }
 

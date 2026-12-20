@@ -326,18 +326,37 @@ contactForm?.addEventListener("submit", (event) => {
   }, 600);
 });
 
-// Hero foldable phone: spin in, then unfold. Replays each time the hero comes back on screen.
+// Hero foldable phone: a short loop on the opened screen. Home screen, tap the NexCoop
+// icon, face-scan sign-in, then the app. Runs only while the phone is on screen.
 const foldPhone = document.querySelector(".fold-phone");
-if (foldPhone && !reducedMotion) {
+if (foldPhone) {
+  const FP_STEPS = [
+    ["home", 1800],
+    ["tap", 650],
+    ["login", 1700],
+    ["ok", 1000],
+    ["app", 5200],
+  ];
+  let fpIndex = 0;
+  let fpTimer = 0;
+  const fpNext = () => {
+    const [step, wait] = FP_STEPS[fpIndex];
+    foldPhone.dataset.step = step;
+    fpIndex = (fpIndex + 1) % FP_STEPS.length;
+    fpTimer = window.setTimeout(fpNext, wait);
+  };
   new IntersectionObserver(
     ([entry]) => {
-      if (entry.isIntersecting) {
-        foldPhone.classList.add("play");
-      } else {
-        foldPhone.classList.remove("play");
+      if (entry.isIntersecting && !fpTimer) {
+        fpIndex = 0;
+        fpNext();
+      } else if (!entry.isIntersecting && fpTimer) {
+        window.clearTimeout(fpTimer);
+        fpTimer = 0;
+        foldPhone.dataset.step = "home";
       }
     },
-    { threshold: 0.35 }
+    { threshold: 0.2 }
   ).observe(foldPhone);
 }
 
