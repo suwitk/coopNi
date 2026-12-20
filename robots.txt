@@ -1,4 +1,4 @@
-# NexCoop landing page: search engines and AI assistants are welcome to read it.
+# OomSap landing page: search engines and AI assistants are welcome to read it.
 User-agent: *
 Allow: /
 

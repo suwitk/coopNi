@@ -2399,7 +2399,7 @@ main > section,
 }
 
 /* ==========================================================
-   NexCoop: ส่วนที่เพิ่มตามแผน landing page (ธ.ค. 2569)
+   OomSap: ส่วนที่เพิ่มตามแผน landing page (ธ.ค. 2569)
    ========================================================== */
 
 html {
@@ -2424,7 +2424,8 @@ main > section.contact-section,
   fill: var(--blue);
 }
 
-.brand-mark path {
+.brand-mark path,
+.brand-mark circle {
   fill: none;
   stroke: #fff;
   stroke-width: 3.6;
@@ -4250,7 +4251,7 @@ img.member-photo {
 }
 
 /* Hero: member mobile app on an opened foldable phone (no spin).
-   A short loop plays on the inner screen: home screen -> tap the NexCoop icon ->
+   A short loop plays on the inner screen: home screen -> tap the OomSap icon ->
    face scan sign-in -> the app's home and loan screens side by side. */
 .fold-phone {
   --pane-w: 180px;
@@ -4411,7 +4412,7 @@ img.member-photo {
   transition: transform 0.2s ease;
 }
 
-/* finger tap on the NexCoop icon */
+/* finger tap on the OomSap icon */
 .fp-tap {
   position: absolute;
   inset: -2cqw;
@@ -6516,7 +6517,7 @@ img.member-photo {
   color: #c9d6ea;
 }
 
-/* Board questions: committee asks on the left, NexCoop answers on a navy screen on the right */
+/* Board questions: committee asks on the left, OomSap answers on a navy screen on the right */
 .bq-layout {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }

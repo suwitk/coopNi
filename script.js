@@ -326,7 +326,7 @@ contactForm?.addEventListener("submit", (event) => {
   }, 600);
 });
 
-// Hero foldable phone: a short loop on the opened screen. Home screen, tap the NexCoop
+// Hero foldable phone: a short loop on the opened screen. Home screen, tap the OomSap
 // icon, face-scan sign-in, then the app. Runs only while the phone is on screen.
 const foldPhone = document.querySelector(".fold-phone");
 if (foldPhone) {
@@ -647,7 +647,7 @@ if (lineChat) {
 
   const botRow = () => {
     const row = el("div", "lc-msg lc-bot");
-    const avatar = el("span", "lc-avatar", "N");
+    const avatar = el("span", "lc-avatar", "O");
     avatar.setAttribute("aria-hidden", "true");
     row.append(avatar);
     return row;
